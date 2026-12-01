@@ -1,30 +1,27 @@
-
-const db = require("../models");
+const { Penulis } = require("../models");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-
-const penulis = db.penulis;
 
 // REGISTER
 async function register(req, res) {
     try {
-        const { nama, email, password } = req.body;
+        const { nama, email, password } = req.body || {};
 
         // Validasi input
         if (!nama || !email || !password) {
             return res.status(400).json({
-                message: "Nama, email, dan password harus diisi."
+                message: "Nama, email, dan password harus diisi.",
             });
         }
 
         // Cek email
-        const existingPenulis = await penulis.findOne({
-            where: { email }
+        const existingPenulis = await Penulis.findOne({
+            where: { email },
         });
 
         if (existingPenulis) {
             return res.status(409).json({
-                message: "Email sudah terdaftar."
+                message: "Email sudah terdaftar.",
             });
         }
 
@@ -32,10 +29,10 @@ async function register(req, res) {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Simpan data penulis
-        const newPenulis = await penulis.create({
+        const newPenulis = await Penulis.create({
             nama,
             email,
-            password: hashedPassword
+            password: hashedPassword,
         });
 
         return res.status(201).json({
@@ -43,14 +40,13 @@ async function register(req, res) {
             data: {
                 id: newPenulis.id,
                 nama: newPenulis.nama,
-                email: newPenulis.email
-            }
+                email: newPenulis.email,
+            },
         });
-
     } catch (error) {
         return res.status(500).json({
             message: "Terjadi kesalahan saat mendaftar penulis.",
-            error: error.message
+            error: error.message,
         });
     }
 }
@@ -58,23 +54,23 @@ async function register(req, res) {
 // LOGIN
 async function login(req, res) {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
         // Validasi input
         if (!email || !password) {
             return res.status(400).json({
-                message: "Email dan password wajib diisi."
+                message: "Email dan password wajib diisi.",
             });
         }
 
         // Cari penulis berdasarkan email
-        const dataPenulis = await penulis.findOne({
-            where: { email }
+        const dataPenulis = await Penulis.findOne({
+            where: { email },
         });
 
         if (!dataPenulis) {
             return res.status(401).json({
-                message: "Email atau password salah."
+                message: "Email atau password salah.",
             });
         }
 
@@ -86,7 +82,7 @@ async function login(req, res) {
 
         if (!validPassword) {
             return res.status(401).json({
-                message: "Email atau password salah."
+                message: "Email atau password salah.",
             });
         }
 
@@ -95,11 +91,11 @@ async function login(req, res) {
             {
                 id: dataPenulis.id,
                 nama: dataPenulis.nama,
-                email: dataPenulis.email
+                email: dataPenulis.email,
             },
             process.env.JWT_SECRET,
             {
-                expiresIn: process.env.JWT_EXPIRES_IN || "1h"
+                expiresIn: process.env.JWT_EXPIRES_IN || "1h",
             }
         );
 
@@ -110,19 +106,18 @@ async function login(req, res) {
             data: {
                 id: dataPenulis.id,
                 nama: dataPenulis.nama,
-                email: dataPenulis.email
-            }
+                email: dataPenulis.email,
+            },
         });
-
     } catch (error) {
         return res.status(500).json({
             message: "Terjadi kesalahan saat login.",
-            error: error.message
+            error: error.message,
         });
     }
 }
 
 module.exports = {
     register,
-    login
+    login,
 };
