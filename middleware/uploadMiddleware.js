@@ -1,39 +1,42 @@
+const fs = require("fs");
 const multer = require("multer");
 const path = require("path");
 
-const storage = multer.diskStorage({
-destination: (req, file, cb) => {
-cb(null, "uploads/");
-},
+const uploadDir = path.join(__dirname, "..", "uploads");
 
-filename: (req, file, cb) => {
-const uniqueName = Date.now() + "-" + file.originalname;
-cb(null, uniqueName);
-}
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        fs.mkdirSync(uploadDir, { recursive: true });
+        cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+        const uniqueName = Date.now() + "-" + file.originalname;
+        cb(null, uniqueName);
+    },
 });
 
 const fileFilter = (req, file, cb) => {
-const allowedTypes = /jpeg|jpg|png/;
+    const allowedExt = /\.(jpeg|jpg|png)$/i;
+    const allowedMime = /^image\/(jpeg|jpg|png)$/i;
 
-const extname = allowedTypes.test(
-path.extname(file.originalname).toLowerCase()
-);
+    const extname = allowedExt.test(path.extname(file.originalname));
+    const mimetype = allowedMime.test(file.mimetype);
 
-const mimetype = allowedTypes.test(file.mimetype);
-
-if (extname && mimetype) {
-cb(null, true);
-} else {
-cb(new Error("Hanya file JPG, JPEG, dan PNG yang diperbolehkan."));
-}
+    if (extname && mimetype) {
+        cb(null, true);
+    } else {
+        const err = new Error("Hanya file JPG, JPEG, dan PNG yang diperbolehkan.");
+        err.status = 400;
+        cb(err);
+    }
 };
 
 const upload = multer({
-storage: storage,
-fileFilter: fileFilter,
-limits: {
-fileSize: 2 * 1024 * 1024
-}
+    storage,
+    fileFilter,
+    limits: {
+        fileSize: 2 * 1024 * 1024,
+    },
 });
 
 module.exports = upload;
