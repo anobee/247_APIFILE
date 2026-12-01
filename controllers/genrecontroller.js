@@ -1,93 +1,127 @@
-const db =  require("../models");
-const genre = db.genre;
-const komik = db.komik;
+const { Genre, Komik } = require("../models");
 
-async function getAllGenre(req, res) {
+async function getAll(req, res) {
     try {
-        const genres = await genre.findAll();
-        return res.status(200).json
+        const genres = await Genre.findAll();
+        return res.status(200).json({
+            message: "Berhasil mengambil data genre.",
+            data: genres,
+        });
     } catch (error) {
         return res.status(500).json({
             message: "Terjadi kesalahan saat mengambil data genre.",
-            error: error.message
+            error: error.message,
         });
     }
 }
 
 async function create(req, res) {
     try {
-        const { nama } = req.body;
-        if (!nama) {
+        const { nama, deskripsi } = req.body || {};
+        if (!nama || !deskripsi) {
             return res.status(400).json({
-                message: "Nama genre harus diisi."
+                message: "Nama dan deskripsi genre harus diisi.",
             });
         }
 
-        const existingGenre = await genre.findOne({where: { nama }});
+        const existingGenre = await Genre.findOne({ where: { nama } });
         if (existingGenre) {
             return res.status(409).json({
-                message: "Genre sudah ada."
+                message: "Genre sudah ada.",
             });
         }
 
-        const genre = await genre.create({ nama, deskripsi});
+        const newGenre = await Genre.create({ nama, deskripsi });
         return res.status(201).json({
             message: "Genre berhasil dibuat.",
-            data: genre
+            data: newGenre,
         });
     } catch (error) {
-        return res.status(500).json
+        return res.status(500).json({
+            message: "Terjadi kesalahan saat membuat genre.",
+            error: error.message,
+        });
     }
 }
 
 async function update(req, res) {
     try {
         const { id } = req.params;
-        const { nama, deskripsi } = req.body;
+        const { nama, deskripsi } = req.body || {};
 
-        const genre = await genre.findByPk(id);
-        if (!genre) {
+        const existingGenre = await Genre.findByPk(id);
+        if (!existingGenre) {
             return res.status(404).json({
-                message: "Genre tidak ditemukan."
+                message: "Genre tidak ditemukan.",
             });
         }
 
-        await genre.update({ nama, deskripsi });
+        if ((nama !== undefined && !nama) || (deskripsi !== undefined && !deskripsi)) {
+            return res.status(400).json({
+                message: "Nama dan deskripsi genre tidak boleh kosong.",
+            });
+        }
+
+        if (nama && nama !== existingGenre.nama) {
+            const duplicateGenre = await Genre.findOne({ where: { nama } });
+            if (duplicateGenre) {
+                return res.status(409).json({
+                    message: "Genre sudah ada.",
+                });
+            }
+        }
+
+        await existingGenre.update({
+            nama: nama ?? existingGenre.nama,
+            deskripsi: deskripsi ?? existingGenre.deskripsi,
+        });
+
         return res.status(200).json({
             message: "Genre berhasil diperbarui.",
-            data: genre
+            data: existingGenre,
         });
     } catch (error) {
-        return res.status(500).json
+        return res.status(500).json({
+            message: "Terjadi kesalahan saat memperbarui genre.",
+            error: error.message,
+        });
     }
 }
 
 async function remove(req, res) {
     try {
         const { id } = req.params;
-        const genre = await genre.findByPk(id, {include: [{ model: komik, as: "komik" }]});
-        if (!genre) {
+        const existingGenre = await Genre.findByPk(id, {
+            include: [{ model: Komik, as: "komik" }],
+        });
+
+        if (!existingGenre) {
             return res.status(404).json({
-                message: "Genre tidak ditemukan."
+                message: "Genre tidak ditemukan.",
             });
         }
-        if (genre.komik && genre.komik.length > 0) {
+
+        if (existingGenre.komik && existingGenre.komik.length > 0) {
             return res.status(400).json({
-                message: "Genre tidak dapat dihapus karena masih berkesinambungan dengan komik, nah mikir kan lu wkwk."
+                message: "Genre tidak dapat dihapus karena masih terkait dengan komik.",
             });
         }
-        await genre.destroy();
+
+        await existingGenre.destroy();
         return res.status(200).json({
-            message: "Genre berhasil dihapus."
+            message: "Genre berhasil dihapus.",
         });
     } catch (error) {
-        return res.status(500).json
+        return res.status(500).json({
+            message: "Terjadi kesalahan saat menghapus genre.",
+            error: error.message,
+        });
     }
 }
 
 module.exports = {
-    getAllGenre,
+    getAll,
     create,
     update,
-    remove
+    remove,
 };
