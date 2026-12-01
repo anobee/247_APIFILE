@@ -158,3 +158,42 @@ async function update(req, res) {
                 }
             ]
         });
+        return res.status(200).json({
+            message: "Komik berhasil diperbarui.",
+            data: result
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Terjadi kesalahan saat memperbarui komik.",
+            error: error.message
+        });
+    }
+}
+
+async function remove(req, res) {
+    try {
+        const { id } = req.params;
+        const komik = await Komik.findByPk(id);
+        if (!komik) {
+            return res.status(404).json({
+                message: "Komik tidak ditemukan."
+            });
+        }
+        await komik.destroy();
+        return res.status(200).json({
+            message: "Komik berhasil dihapus."
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Terjadi kesalahan saat menghapus komik.",
+            error: error.message
+        });
+    }
+}
+
+module.exports = {
+    getAllKomik,
+    create,
+    update,
+    remove
+};
